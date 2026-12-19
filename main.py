@@ -20,18 +20,32 @@ def is_prob_prime(n):
 def pollard(n):
     if n%2==0:return 2
     if n%3==0:return 3
+    # Brent variant with batched gcd: far fewer gcd calls on hard semiprimes
     while True:
-        c=random.randrange(1,n)
-        f=lambda x:(pow(x,2,n)+c)%n
-        x=random.randrange(n);y=x;d=1
-        while d==1:
-            x=f(x);y=f(f(y));d=math.gcd(abs(x-y),n)
-        if d!=n:return d
+        y=random.randrange(1,n);c=random.randrange(1,n);m=128
+        g=r=q=1
+        while g==1:
+            x=y
+            for _ in range(r):y=(y*y+c)%n
+            k=0
+            while k<r and g==1:
+                ys=y
+                for _ in range(min(m,r-k)):
+                    y=(y*y+c)%n;q=q*abs(x-y)%n
+                g=math.gcd(q,n);k+=m
+            r*=2
+        if g==n:
+            g=1
+            while g==1:
+                ys=(ys*ys+c)%n;g=math.gcd(abs(x-ys),n)
+        if g!=n:return g
 def factor(n,res):
     if n==1:return
     if is_prob_prime(n):res.append(n);return
     d=pollard(n);factor(d,res);factor(n//d,res)
+_cache={}
 def sigma(n):
+    if n in _cache:return _cache[n]
     if n==1:return 1
     fs=[];factor(n,fs);fs.sort()
     ans=1;i=0
@@ -41,6 +55,7 @@ def sigma(n):
         p=fs[i];e=j-i
         ans*= (pow(p,e+1)-1)//(p-1)
         i=j
+    _cache[n]=ans
     return ans
 def solve(data):
     nums=list(map(int,data.split()))
